@@ -8,11 +8,8 @@ stages in order.
 Runs tools/setup.py (it installs what is missing and skips what is there), then
 tools/downgrade/pipeline.py: recover (skipped while Rewind's output matches the game, Rewind and its
 signatures), rip (skipped while the export matches), project, build and package. The stages run under the
-vita-build lock (tools/downgrade/lock.py), waiting for another job's pipeline to finish first.
-docs/build.md describes the requirements, the times and the other options. From butcher-vita's build.py
-(MIT, same author).
-
-The port doesn't play yet: the recovered code still has gaps (docs/build.md, "Where it stands").
+vita-build lock (vitakit.downgrade.lock), waiting for another job's pipeline to finish first.
+docs/build.md describes the requirements, the times and the other options.
 """
 
 import argparse
@@ -22,13 +19,11 @@ import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
-sys.path.insert(0, str(ROOT / 'tools' / 'downgrade'))
-import progress  # noqa: E402
-from common import TARGET, WORK, default_game, registry_env, root_too_long  # noqa: E402
+from vitakit.common import TARGET, WORK, default_game, registry_env, root_too_long
+from vitakit.downgrade import progress
 
+ROOT = Path(__file__).resolve().parent
 PIPELINE = ROOT / 'tools' / 'downgrade' / 'pipeline.py'
-LOCK = ROOT / 'tools' / 'downgrade' / 'lock.py'
 # code is no stage of its own here: project runs it (pipeline.assembly_overlay); --from code starts at project.
 STAGES = ('recover', 'rip', 'code', 'project', 'build', 'package')
 # What each stage does, its steps in order (the progress lines name them as they run), for --dry-run.
@@ -46,10 +41,19 @@ RETRY = 'Fix what it says above and run uv run build.py again: it picks up where
 LOCK_NOT_TAKEN = 75
 
 
+def port_pipeline():
+    here = str(ROOT / 'tools' / 'downgrade')
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import pipeline
+
+    return pipeline.PIPELINE
+
+
 def environment():
     """This process's variables, with what setup has just set for the user winning over an older value
     this shell started with."""
-    env = dict(os.environ)
+    env = {**os.environ, 'VITAKIT_PORT_ROOT': str(ROOT)}
     for name in ('SCE_PSP2_SDK_DIR', 'T2D_GAME'):
         value = registry_env(name, 'user')
         if value:
@@ -120,9 +124,7 @@ def recover_current(args):
     recover stage itself always runs again."""
     if args.start != 'recover':
         return True
-    import pipeline
-
-    return pipeline.recover_is_current(Path(args.game) if args.game else default_game())
+    return port_pipeline().recover_is_current(Path(args.game) if args.game else default_game())
 
 
 def rip_current(args):
@@ -130,14 +132,13 @@ def rip_current(args):
     settings (pipeline.rip_is_current); the rip stage itself always exports again."""
     if args.start not in ('recover', 'rip'):
         return True
-    import pipeline
-
-    if not (WORK / f'rip-{TARGET}' / pipeline.RIP_STAMP).exists():  # no export yet
+    p = port_pipeline()
+    if not (WORK / f'rip-{TARGET}' / p.rip_stamp_name).exists():  # no export yet
         return False
     if not recover_current(args):  # the export would be of the old code
         return False
     game = Path(args.game) if args.game else default_game()
-    return pipeline.rip_is_current(game, WORK / f'rip-{TARGET}', TARGET)
+    return p.rip_is_current(game, WORK / f'rip-{TARGET}', TARGET)
 
 
 def build(args, times=None):
@@ -201,7 +202,7 @@ def main():
     parser.add_argument('--locked', action='store_true', help=argparse.SUPPRESS)  # build.py under lock.py run
     args = parser.parse_args()
     # First, before setup's downloads: from a deeper folder the build fails at IL2CPP, 20 minutes in.
-    if problem := root_too_long():
+    if problem := root_too_long(['vita']):
         progress.fail(f'build.py: {problem}')
     setup = [sys.executable, ROOT / 'tools' / 'setup.py', '--then-build']
     setup += ['--game', args.game] if args.game else []
@@ -223,7 +224,18 @@ def main():
     # Setup and the stages under one build lock, so no other job's pipeline runs between them. lock.py run waits for
     # the lock and releases it however build.py ends.
     rerun = [sys.executable, ROOT / 'build.py', '--locked', *sys.argv[1:]]
-    command = [sys.executable, LOCK, 'run', 'vita-build', 'build.py', '--wait', str(args.wait), '--', *rerun]
+    command = [
+        sys.executable,
+        '-m',
+        'vitakit.downgrade.lock',
+        'run',
+        'vita-build',
+        'build.py',
+        '--wait',
+        str(args.wait),
+        '--',
+        *rerun,
+    ]
     code = subprocess.run([str(c) for c in command], env=environment(), check=False).returncode
     if code == LOCK_NOT_TAKEN:
         progress.fail(f'\nbuild.py: another job held the vita-build lock for {args.wait:.0f} s; try again later.')
