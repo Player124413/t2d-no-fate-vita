@@ -2,7 +2,7 @@
 
 This page says how to build Terminator 2D: NO FATE's sound for the Unity 2018.2 PS Vita port, and what it costs there.
 The rule is `tools/downgrade/audio/audio_rules.py`; the console test is `tools/downgrade/audio/vita-audio-test`.
-The start-up rules are `tools/downgrade/audio/rewriter/AudioPatches.cs` with `tools/downgrade/audio/compat/SoundLoads.cs`, and the builder's side is `tools/builder/audio.py`.
+The start-up rules are `tools/downgrade/audio/rewriter/AudioPatches.cs` with `tools/downgrade/audio/compat/SoundLoads.cs`, and the builder's side is `vitakit.builder.audio`.
 Prose here is one sentence per line.
 Nothing derived from the game is committed: reports and the test project go under `work/`.
 
@@ -178,7 +178,7 @@ The clips keep their paths and GUIDs, so `Resources.Load` finds them as before.
 In the project the stage writes, 619 clips are forced to mono and 81 stream.
 
 - Built by the editor (as the test app is): the editor's PS Vita import applies all of it.
-- Built by `tools/builder`: the builder makes the same conversion ([The builder](#the-builder)).
+- Built by `vitakit.builder`: the builder makes the same conversion ([The builder](#the-builder)).
 
 For the code side:
 
@@ -188,12 +188,12 @@ For the code side:
 
 ## The builder
 
-`tools/builder/audio.py` converts each clip as the editor's PS Vita import does before it encodes:
+`vitakit.builder.audio` converts each clip as the editor's PS Vita import does before it encodes:
 
 - `forceToMono` mixes the channels down to their mean, truncated toward zero: `trunc((L + R) / 2)`.
 - A sample rate override makes `n * rate_out // rate` samples out of `n`, and sample `j` is taken at `j * n / n_out` in the source.
 - The clip's `m_Frequency` and `m_Channels` are the converted clip's, `m_Length` is `n_out / rate_out`, and the HEVAG frames are `ceil(n_out / 28)`, before the stretch to whole frames.
-- The resampler is the editor's own kernel for 44.1 kHz to 32 kHz, as a table (`tools/builder/audio_kernel.py`).
+- The resampler is the editor's own kernel for 44.1 kHz to 32 kHz, as a table (`vitakit.builder.audio_kernel`).
 
 The editor's PCM output made all of this measurable.
 `tools/downgrade/audio/importer-reference/make.py` builds 42 synthetic clips (noise, sweeps, impulses, tones, a clip that clips, a 101-sample clip; nothing of the game) with the installed editor in batch mode into one PS Vita asset bundle, in PCM and HEVAG, mono and stereo, at several rates.
@@ -215,7 +215,7 @@ The builder makes only the conversions the rule asks for, and stops on the other
 The PCM banks' padding was wrong for stereo: the data takes 8 samples per channel more before the 32-byte alignment (16 bytes mono, 32 stereo; `fsb5.bank`), not 16 bytes.
 The rule uses no PCM.
 
-`uv run tools/builder/check_audio.py --compare` checks the builder against the importer reference and against the audio test's editor build of the 930 game clips:
+`uv run -m vitakit.builder.check_audio --compare` checks the builder against the importer reference and against the audio test's editor build of the 930 game clips:
 
 | | Clips | Fields and bank headers (but FMOD's content hash) | Data |
 | --- | --- | --- | --- |
@@ -322,7 +322,7 @@ python -I tools/downgrade/audio/audio_rules.py
 # The importer reference (the installed editor, batch mode), the kernel table, and the builder's compare
 uv run tools/downgrade/audio/importer-reference/make.py
 uv run --with scipy tools/downgrade/audio/importer-reference/fit_resampler.py
-uv run tools/builder/check_audio.py --compare
+uv run -m vitakit.builder.check_audio --compare
 # The rules A1 to A3, after the code stage
 uv run tools/downgrade/pipeline.py code
 python -I tools/downgrade/audio/check/check_rules.py

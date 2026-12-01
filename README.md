@@ -24,9 +24,9 @@ You need Windows 10 or 11 on x64, the game from Steam, Git, about 10 GB of free 
    powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
    ```
 
-2. Download [t2d-no-fate-vita.zip](https://github.com/xob0t/t2d-no-fate-vita/releases/latest/download/t2d-no-fate-vita.zip), right-click it, choose **Extract All** and set the folder to `C:\t2d`. You can also clone this repository there.
+2. Download [t2d-no-fate-vita.zip](https://github.com/xob0t/t2d-no-fate-vita/releases/latest/download/t2d-no-fate-vita.zip) and extract it, or clone this repository.
 
-3. Open the `t2d-no-fate-vita` folder in `C:\t2d`, right-click in it, choose **Open in Terminal** (on Windows 10: Shift + right-click, **Open PowerShell window here**), and run:
+3. Open the `t2d-no-fate-vita` folder, right-click in it, choose **Open in Terminal** (on Windows 10: Shift + right-click, **Open PowerShell window here**), and run:
 
    ```powershell
    uv run build.py
@@ -34,7 +34,7 @@ You need Windows 10 or 11 on x64, the game from Steam, Git, about 10 GB of free 
 
    The VPK is `builds/t2d-2018.2.19f1-vita.vpk`. Install it with VitaShell.
 
-A first build takes about 20 minutes and leaves about 7.5 GB in the folder. It doesn't install Unity or need a Unity license: setup downloads Unity 2018.2.19f1's installers and extracts the files the build reads, Sony's PS Vita SDK 3.570 from archive.org (unless you have one), this project's [Rewind fork](https://github.com/xob0t/Rewind-IL2CPP-Decompiler) at a pinned commit with two .NET SDKs to build and run it, AssetRipper and Mono.Cecil. A rerun picks up where the last one stopped.
+A first build takes about 20 minutes and leaves about 4.5 GB in the folder plus about 2.5 GB of shared tools in `%LOCALAPPDATA%\vita-port-kit` (reused across ports on `vita-port-kit`). It doesn't install Unity or need a Unity license: setup downloads Unity 2018.2.19f1's installers and extracts the files the build reads into the shared folder, Sony's PS Vita SDK 3.570 from archive.org (unless you have one), AssetRipper, .NET 8 and Mono.Cecil, and builds this project's [Rewind fork](https://github.com/xob0t/Rewind-IL2CPP-Decompiler) at a pinned commit with .NET 10 in `tools/external`. A rerun picks up where the last one stopped.
 
 - `--game <folder>` reads the game from that folder, if it isn't in Steam's default folder.
 - `--vita-sdk <archive or folder>` uses your own copy of the SDK.

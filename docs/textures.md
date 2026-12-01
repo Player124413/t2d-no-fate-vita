@@ -101,12 +101,12 @@ Unity 2018.2's PS Vita importer stores RGBA 4444 like the uncompressed formats, 
 - Mip levels follow one another, largest first, `floor(log2(max(w, h))) + 1` of them. Unity filters them with a box in float32, from `v * (1 / 255)`, with RGB in linear light for sRGB textures and alpha linear. It halves each level from the unrounded one before it, horizontally then vertically, and rounds half up. The builder makes them for uncompressed power-of-two textures. Odd sizes use another filter, so it refuses non-power-of-two textures with mipmaps.
 - Unset sampler settings (`-1`, mip bias `-100`) are built as bilinear, anisotropy 1, bias 0, Repeat.
 
-`tools/builder/textures.py` does the same, and `tools/builder/check_textures.py` checks it against the editor:
+`vitakit.builder.textures` does the same, and `vitakit.builder.check_textures` checks it against the editor:
 
 ```sh
-uv run tools/builder/check_textures.py reference   # the editor builds the generated reference (about 2 minutes)
-uv run tools/builder/check_textures.py --compare   # the builder writes the same textures; byte for byte
-uv run tools/builder/check_textures.py --pages <repack.py --out> <repack.py --out --raw>
+uv run -m vitakit.builder.check_textures reference   # the editor builds the generated reference (about 2 minutes)
+uv run -m vitakit.builder.check_textures --compare   # the builder writes the same textures; byte for byte
+uv run -m vitakit.builder.check_textures --pages <repack.py --out> <repack.py --out --raw>
 ```
 
 `reference` generates 22 images from a fixed seed, no game pixels, each with one case's import settings: the atlas pages' `.meta` at 1024², 256×2048 and quantized, mipmaps sRGB and linear, sizes 1×1, 3×1, 4×4 and 300×200, alpha is transparency, readable, the default platform's format and the unset sampler settings, and RGBA32 and RGB24 with mipmaps.
