@@ -30,6 +30,7 @@ hooks = "tools/builder/port_hooks.py"
 title_id = "TNOF00001"
 data_folder = "T2DNoFate"
 test_saves = true
+host_fallbacks = ["BUTCHER_VITA_HOST", "HUNT_VITA_HOST", "CROW_VITA_HOST", "DRIFTER_VITA_HOST"]
 
 [setup]
 targets = ["vita"]
@@ -42,7 +43,6 @@ module = "setup_steps"
 game_code_file = "GameAssembly.dll"
 first_build_gb = { vita = 6 }
 rebuild_gb = { vita = 3 }
-python_modules = { numpy = "numpy", PIL = "Pillow", UnityPy = "UnityPy", yaml = "PyYAML", dnfile = "dnfile", quicktex = "quicktex", truststore = "truststore" }
 module = "doctor_checks"
 
 [doctor.game_code]

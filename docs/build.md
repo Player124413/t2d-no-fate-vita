@@ -140,7 +140,7 @@ Other jobs on the machine share `work/`, `builds/` and `artifacts/`, so run each
 uv run tools/downgrade/lock.py run vita-build "me: what for" --wait 1800 -- uv run tools/downgrade/pipeline.py project
 ```
 
-The `vita-device` lock is the console's, and it is one file for every port on the machine (`~/.t3/vita-device.lock`), so a job of another port's and one of this port's never use the console at once.
+The `vita-device` lock is the console's, and it is one file for every port on the machine (`%LOCALAPPDATA%\vita-port-kit\vita-device.lock`, overridden by `VITA_DEVICE_LOCK`), so a job of another port's and one of this port's never use the console at once.
 The build locks are this project's own, in `work/`.
 
 ### The code stage

@@ -15,7 +15,7 @@ The player's own launch from the LiveArea reads no `args.txt` and plays on `ux0:
 
 ## Console tools
 
-The console's address is `T2D_VITA_HOST` (or the variable an earlier port set: `BUTCHER_VITA_HOST`, `HUNT_VITA_HOST`, ...).
+The console's address is `T2D_VITA_HOST`, else `VITA_HOST`, or the variable an earlier port set (`BUTCHER_VITA_HOST`, `HUNT_VITA_HOST`, `CROW_VITA_HOST`, `DRIFTER_VITA_HOST` via `port.toml [vita] host_fallbacks`).
 `sync`, `log`, `args`, `files` and `crashes` need an FTP server on port 1337 (VitaShell's or vitacompanion's); `launch`, `quit`, `run`, `do`, `perf` need vitacompanion's command server on 1338, and `install` its extended build.
 
 ```powershell
@@ -42,7 +42,7 @@ uv run tools/downgrade/lock.py run vita-device "t2d: boot" --wait 3000 -- uv run
 
 ## Sharing the console
 
-The console is shared by every port on the machine through one lock, `~/.t3/vita-device.lock` (`tools/downgrade/lock.py`).
+The console is shared by every port on the machine through one lock, `%LOCALAPPDATA%\vita-port-kit\vita-device.lock` (`VITA_DEVICE_LOCK` overrides it; `tools/downgrade/lock.py`).
 Every console action runs under it: `vita.py`'s changing commands refuse otherwise.
 Wait for it; never break or steal it.
 The lock isn't first-come: a waiting job polls every 5 s, and jobs that run one session after another can take it again before a waiter sees it free, so a wait of half an hour is normal while another port's agents work.
