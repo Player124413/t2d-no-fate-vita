@@ -18,7 +18,14 @@ else
 fi
 [ -f "$REWIND/Assembly-CSharp.dll" ] || { echo "build.sh: no Assembly-CSharp.dll in $REWIND (run pipeline.py recover, or pass the folder)" >&2; exit 1; }
 echo "build.sh: Rewind's assemblies from $REWIND"
-CECIL=${CECIL:-$MAIN/tools/external/mono.cecil-0.10.0-beta6/Mono.Cecil.dll}
+KIT_HOME=${VITA_PORT_KIT_HOME:-$LOCALAPPDATA/vita-port-kit}
+if [ -z "$CECIL" ]; then
+  if [ -f "$KIT_HOME/mono.cecil-0.10.0-beta6/Mono.Cecil.dll" ]; then
+    CECIL=$KIT_HOME/mono.cecil-0.10.0-beta6/Mono.Cecil.dll
+  else
+    CECIL=$MAIN/tools/external/mono.cecil-0.10.0-beta6/Mono.Cecil.dll
+  fi
+fi
 CSC=/c/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe
 [ -f "$CECIL" ] || { echo "build.sh: no Mono.Cecil at $CECIL (uv run tools/setup.py)" >&2; exit 1; }
 w() { cygpath -w "$1"; }
@@ -27,10 +34,11 @@ cp "$CECIL" "$OUT/bin/Mono.Cecil.dll"
 "$CSC" -nologo -langversion:5 -out:"$(w "$OUT/bin/PlatformCheck.exe")" -r:"$(w "$OUT/bin/Mono.Cecil.dll")" \
   $(for f in "$ROOT"/tools/downgrade/compat/check/*.cs "$ROOT"/tools/downgrade/compat/rewriter/*.cs; do w "$f"; done)
 # T2DCompat as the pipeline compiles it (pipeline.compat_sources): compat/*.cs, which compile.sh takes, plus the
-# pipeline's Compat2018.cs and Unity6Shims.cs and the atlas, sprite batch and audio runtimes, which compat/Probe.cs
+# kit's Compat2018.cs, Unity6Shims.cs and the atlas, sprite batch and audio runtimes, which compat/Probe.cs
 # and the platform layer use (Atlas, SpriteBatch).
 D=$ROOT/tools/downgrade
-"$D/compat/check/compile.sh" "$OUT/compat" "$D/Compat2018.cs" "$D/Unity6Shims.cs"   "$D"/atlas/compat/*.cs "$D"/spritebatch/compat/*.cs "$D"/audio/compat/*.cs
+COMPAT2018=$(uv --directory "$ROOT" run python -c "from vitakit.downgrade.pipeline import source; print(source('kit:Compat2018.cs'))")
+"$D/compat/check/compile.sh" "$OUT/compat" "$COMPAT2018" "$D/Unity6Shims.cs" "$D"/atlas/compat/*.cs "$D"/spritebatch/compat/*.cs "$D"/audio/compat/*.cs
 for platform in vita windows; do
   echo "=== rules against T2DCompat for $platform"
   "$OUT/bin/PlatformCheck.exe" rules "$(w "$REWIND")" "$(w "$OUT/compat/$platform/T2DCompat.dll")" "$(w "$OUT/patched-$platform")"

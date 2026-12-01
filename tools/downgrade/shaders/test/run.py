@@ -44,7 +44,8 @@ VITA_BUILD = WORK / 'vita-build'
 VPK = WORK / 't2d-shader-test.vpk'
 GXP = WORK / 'gxp'
 UNITY = Path(os.environ['LOCALAPPDATA']) / 'Unity' / 'Editors' / '2018.2.19f1' / 'Editor' / 'Unity.exe'
-SDK = Path(os.environ.get('SCE_PSP2_SDK_DIR') or r'C:\vitasdk\sdk')
+KIT_HOME = Path(os.environ.get('VITA_PORT_KIT_HOME') or Path(os.environ.get('LOCALAPPDATA', '')) / 'vita-port-kit')
+SDK = Path(os.environ.get('SCE_PSP2_SDK_DIR') or KIT_HOME / 'psp2-sdk' / 'sdk')
 CLOCK = Path.home() / '.t3' / 'projects' / 'butcher-vita' / 'work' / 'native' / 'clock'
 
 def main_checkout():
