@@ -63,7 +63,7 @@ module = "livearea"
 
 ```toml
 [tool.uv.sources]
-vitakit = { git = "https://github.com/xob0t/vita-port-kit", rev = "50dc0dca26a2559b47fbb786d4bf83ce2d143b30" }
+vitakit = { git = "https://github.com/xob0t/vita-port-kit", rev = "59ac8d784e1dab85876b0cf9f699247646ab3952" }
 ```
 
 To test against a local checkout of `vita-port-kit` without changing the pin, pass `--with-editable <kit-path>` to `uv run`.
