@@ -189,6 +189,6 @@ class T2D(Pipeline):
 
 ### What behaves differently
 
-- The builder: Rubinite's fixes (as Huntdown's, but for those T2D made itself); the code module's progress keeps T2D's IL2CPP note and timed steps through the kit's progress module.
+- The builder: fixes made in other ports' copies (as Huntdown's, but for those T2D made itself); the code module's progress keeps T2D's IL2CPP note and timed steps through the kit's progress module.
 - `VITAKIT_OBSOLETE_AS_MISSING` keeps its rewriter's handling of members marked obsolete "(UnityUpgradable)".
 
