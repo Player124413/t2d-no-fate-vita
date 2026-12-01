@@ -4,8 +4,8 @@ Unity 2018.2's engine and unityaot class libraries with Roslyn (-nostdlib, C# 5,
 RuleCheck.cs with atlas/rewriter/AtlasPatches.cs and the rewriter's Stack.cs with the .NET Framework's csc and
 Mono.Cecil 0.10 (as the pipeline compiles the rewriter), and runs it (see RuleCheck.cs).
 
-Usage: python -I check_rules.py --asm <Rewind out>/assemblies/Assembly-CSharp.dll --work <scratch dir>
-                                [--external <tools/external>] [--unity <Unity 2018.2.19f1 Editor/Data>]
+Usage: uv run tools/downgrade/atlas/check/check_rules.py --asm <Rewind out>/assemblies/Assembly-CSharp.dll \
+           --work <scratch dir> [--external <tools/external>] [--unity <Unity 2018.2.19f1 Editor/Data>]
 """
 
 import argparse
@@ -56,17 +56,23 @@ def kit_home():
 
 
 def stack_cs():
-    """rewriter/Stack.cs: from vitakit (rendered into work/kit-assets), or a staged copy if run under python -I."""
+    """rewriter/Stack.cs: from vitakit (rendered into work/kit-assets), or an already-staged copy under python -I."""
     try:
         from vitakit.downgrade.pipeline import source
 
         return str(source('kit:rewriter/Stack.cs'))
     except ImportError:
-        return first(
+        for p in (
             os.path.join(ROOT, 'work', 'kit-assets', 'rewriter', 'Stack.cs'),
             os.path.join(main_checkout(), 'work', 'kit-assets', 'rewriter', 'Stack.cs'),
             os.path.join(DOWNGRADE, 'rewriter', 'Stack.cs'),
-        )
+        ):
+            if os.path.exists(p):
+                return p
+        raise SystemExit(
+            'rewriter/Stack.cs is in vitakit and not staged in work/kit-assets yet; '
+            'run this script with `uv run` (or run `uv run tools/downgrade/pipeline.py code` first)'
+        ) from None
 
 
 def main():

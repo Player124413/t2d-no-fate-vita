@@ -318,7 +318,7 @@ That takes away the 150,000 Mesh objects `Sprites.loadFromID(-1)` made at start.
 ### Checking the rules
 
 ```sh
-python -I tools/downgrade/atlas/check/check_rules.py --asm <Rewind out>/assemblies/Assembly-CSharp.dll --work <scratch dir>
+uv run tools/downgrade/atlas/check/check_rules.py --asm <Rewind out>/assemblies/Assembly-CSharp.dll --work <scratch dir>
 ```
 
 It compiles Atlas.cs with Roslyn against Unity 2018.2's unityaot class libraries and CoreModule (`-nostdlib -langversion:5 -warnaserror+`).

@@ -4,8 +4,8 @@ libraries with Roslyn (-nostdlib, C# 5, as T2DCompat is), compiles SpriteCheck.c
 spritebatch/rewriter/SpriteBatchPatches.cs, atlas/rewriter/AtlasPatches.cs and the rewriter's Stack.cs with the .NET
 Framework's csc and Mono.Cecil 0.10 (as the pipeline compiles the rewriter), and runs it (see SpriteCheck.cs).
 
-Usage: python -I check_rules.py --asm <Rewind out>/assemblies/Assembly-CSharp.dll --work <scratch dir>
-                                [--external <tools/external>] [--unity <Unity 2018.2.19f1 Editor/Data>]
+Usage: uv run tools/downgrade/spritebatch/check/check_rules.py --asm <Rewind out>/assemblies/Assembly-CSharp.dll \
+           --work <scratch dir> [--external <tools/external>] [--unity <Unity 2018.2.19f1 Editor/Data>]
 """
 
 import argparse
