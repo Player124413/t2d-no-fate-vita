@@ -162,7 +162,7 @@ R8 replaces the whole bodies of the two draw methods, so anything else that edit
 ### Checking the rules
 
 ```sh
-python -I tools/downgrade/spritebatch/check/check_rules.py --asm <Rewind out>/assemblies/Assembly-CSharp.dll --work <scratch dir>
+uv run tools/downgrade/spritebatch/check/check_rules.py --asm <Rewind out>/assemblies/Assembly-CSharp.dll --work <scratch dir>
 ```
 
 It compiles SpriteBatch.cs, Atlas.cs and Trace.cs with Roslyn against Unity 2018.2's unityaot class libraries and CoreModule (`-nostdlib -langversion:5 -warnaserror+`), with `check/ProbeStub.cs` for the probe tick `Flush` makes (the real probe needs the log, the flags and more of the platform layer).

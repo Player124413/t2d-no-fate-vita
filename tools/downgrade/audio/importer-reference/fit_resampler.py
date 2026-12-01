@@ -1,6 +1,6 @@
 """Fit the importer's resampling kernel to its own output, and write it for the builder.
 
-    uv run --with scipy tools/downgrade/audio/importer-reference/fit_resampler.py
+    uv run --with scipy tools/downgrade/audio/importer-reference/fit_resampler.py [--out PATH]
 
 Reads work/audio-importer-reference/reference.pkl (make.py): the PCM clips the editor resampled from 44.1 kHz to
 32 kHz, the only conversion the audio rule asks for. Sample j of n_out from n is a sum of the source's samples
@@ -8,12 +8,14 @@ around position j * n / n_out, weighted by a kernel of their distance t from it;
 output sample (the editor's output fits it to about 1.5 LSB rms), and it is no windowed sinc of any usual window
 (the best ones leave 29 dB). So the kernel is fitted as a table, h(|t|) at TABLE_STEP source samples apart out to
 REACH, linearly interpolated, by least squares on the stereo probes' interior; the edges, the mono probes and a
-probe that clips are held out, and the builder's --compare checks them all (tools/builder/check_audio.py).
+probe that clips are held out, and the builder's --compare checks them all (vitakit.builder.check_audio).
 
-Writes tools/builder/audio_kernel.py, which tools/builder/audio.py reads. The table is a measurement of Unity's
-filter on synthetic signals, nothing of the game.
+Writes --out (default work/audio-importer-reference/audio_kernel.py). vita-port-kit owns the builder's kernel
+(src/vitakit/builder/audio_kernel.py, which vitakit.builder.audio reads), so a new fit is copied into the kit.
+The table is a measurement of Unity's filter on synthetic signals, nothing of the game.
 """
 
+import argparse
 import io
 import pickle
 import struct
@@ -26,7 +28,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 REFERENCE = ROOT / 'work' / 'audio-importer-reference' / 'reference.pkl'
-OUT = ROOT / 'tools' / 'builder' / 'audio_kernel.py'
+OUT = ROOT / 'work' / 'audio-importer-reference' / 'audio_kernel.py'
 # Linear, in range: loud_pcm_32000 is left out, as its filtered peaks pass full scale and the editor's clipping
 # there is not the kernel's.
 TRAIN = ['noise_pcm_32000', 'impulse_pcm_32000', 'sweep_pcm_32000', 'tones_pcm_32000']
@@ -75,7 +77,17 @@ def rows(a, m, js):
     return np.concatenate(out_r), np.concatenate(out_c), np.concatenate(out_v)
 
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument(
+        '--out',
+        type=Path,
+        default=OUT,
+        help='where to write the generated audio_kernel.py (default: %(default)s); '
+        'vita-port-kit owns src/vitakit/builder/audio_kernel.py',
+    )
+    args = parser.parse_args(argv)
+
     from scipy.sparse import coo_matrix
     from scipy.sparse.linalg import lsqr
 
@@ -97,7 +109,8 @@ def main():
     residual = np.trunc(design @ table) - y + 0.5 * np.sign(y)
     print(f'fitted {columns} entries on {len(y)} samples: residual rms {np.sqrt((residual**2).mean()):.3f} LSB')
     values = ',\n    '.join(', '.join(f'{v:.9e}' for v in table[i : i + 6]) for i in range(0, columns, 6))
-    OUT.write_text(
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(
         '"""The resampling kernel of Unity 2018.2.19f1\'s audio importer, as fitted to its 44.1 kHz to 32 kHz output\n'
         'by tools/downgrade/audio/importer-reference/fit_resampler.py (generated; do not edit).\n\n'
         'KERNEL[k] is h(k * STEP), source samples from the output position; h is even and linear between entries.\n'
@@ -106,7 +119,7 @@ def main():
         f'KERNEL = (\n    {values},\n)\n',
         encoding='utf-8',
     )
-    print(f'wrote {OUT}')
+    print(f'wrote {args.out}')
 
 
 if __name__ == '__main__':

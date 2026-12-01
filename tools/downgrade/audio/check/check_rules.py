@@ -21,8 +21,28 @@ HERE = Path(__file__).resolve().parent
 DOWNGRADE = HERE.parents[1]
 ROOT = DOWNGRADE.parents[1]
 WORK = ROOT / 'work'
-CECIL = ROOT / 'tools' / 'external' / 'mono.cecil-0.10.0-beta6' / 'Mono.Cecil.dll'
+KIT_HOME = Path(os.environ.get('VITA_PORT_KIT_HOME') or Path(os.environ.get('LOCALAPPDATA', '')) / 'vita-port-kit')
+CECIL = next(
+    (
+        p
+        for p in (
+            KIT_HOME / 'mono.cecil-0.10.0-beta6' / 'Mono.Cecil.dll',
+            ROOT / 'tools' / 'external' / 'mono.cecil-0.10.0-beta6' / 'Mono.Cecil.dll',
+        )
+        if p.exists()
+    ),
+    KIT_HOME / 'mono.cecil-0.10.0-beta6' / 'Mono.Cecil.dll',
+)
 CSC = Path(os.environ.get('WINDIR', r'C:\Windows')) / 'Microsoft.NET' / 'Framework64' / 'v4.0.30319' / 'csc.exe'
+
+
+def stack_cs():
+    try:
+        from vitakit.downgrade.pipeline import source
+
+        return source('kit:rewriter/Stack.cs')
+    except ImportError:
+        return WORK / 'kit-assets' / 'rewriter' / 'Stack.cs'
 
 
 def main():
@@ -42,7 +62,7 @@ def main():
         HERE / 'AudioCheck.cs',
         DOWNGRADE / 'audio' / 'rewriter' / 'AudioPatches.cs',
         DOWNGRADE / 'atlas' / 'rewriter' / 'AtlasPatches.cs',
-        DOWNGRADE / 'rewriter' / 'Stack.cs',
+        stack_cs(),
     ]
     compiled = subprocess.run(
         [str(CSC), '/nologo', f'/r:{CECIL}', f'/out:{exe}', *map(str, sources)],

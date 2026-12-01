@@ -15,9 +15,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
-DEFAULT_UNITY = os.path.join(
-    os.path.dirname(REPO), 'huntdown-vita', 'tools', 'external', 'unity-2018.2.19f1', 'Editor', 'Data'
-)
+KIT_HOME = os.environ.get('VITA_PORT_KIT_HOME') or os.path.join(os.environ.get('LOCALAPPDATA', ''), 'vita-port-kit')
+DEFAULT_UNITY = os.path.join(KIT_HOME, 'unity-2018.2.19f1', 'Editor', 'Data')
 DEFAULT_DOTNET = os.path.join(REPO, 'tools', 'external', 'dotnet10', 'dotnet.exe')
 
 

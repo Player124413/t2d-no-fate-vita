@@ -4,8 +4,8 @@ libraries with Roslyn (-nostdlib, C# 5, as T2DCompat is), compiles SpriteCheck.c
 spritebatch/rewriter/SpriteBatchPatches.cs, atlas/rewriter/AtlasPatches.cs and the rewriter's Stack.cs with the .NET
 Framework's csc and Mono.Cecil 0.10 (as the pipeline compiles the rewriter), and runs it (see SpriteCheck.cs).
 
-Usage: python -I check_rules.py --asm <Rewind out>/assemblies/Assembly-CSharp.dll --work <scratch dir>
-                                [--external <tools/external>] [--unity <Unity 2018.2.19f1 Editor/Data>]
+Usage: uv run tools/downgrade/spritebatch/check/check_rules.py --asm <Rewind out>/assemblies/Assembly-CSharp.dll \
+           --work <scratch dir> [--external <tools/external>] [--unity <Unity 2018.2.19f1 Editor/Data>]
 """
 
 import argparse
@@ -24,18 +24,23 @@ ATLAS = os.path.join(DOWNGRADE, 'atlas')
 _spec = importlib.util.spec_from_file_location('atlas_check_rules', os.path.join(ATLAS, 'check', 'check_rules.py'))
 _atlas = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_atlas)
-ROOT, first, main_checkout, run = _atlas.ROOT, _atlas.first, _atlas.main_checkout, _atlas.run
+ROOT, first, kit_home, main_checkout, run, stack_cs = (
+    _atlas.ROOT,
+    _atlas.first,
+    _atlas.kit_home,
+    _atlas.main_checkout,
+    _atlas.run,
+    _atlas.stack_cs,
+)
 
 
 def tools(external=None, unity=None):
     """The compilers and references, found as atlas/check/check_rules.py finds them."""
     ext = external or first(os.path.join(ROOT, 'tools', 'external'), os.path.join(main_checkout(), 'tools', 'external'))
-    home = os.environ.get('USERPROFILE', '')
+    home = kit_home()
     unity = unity or first(
+        os.path.join(home, 'unity-2018.2.19f1', 'Editor', 'Data'),
         os.path.join(ext, 'unity-2018.2.19f1', 'Editor', 'Data'),
-        os.path.join(
-            home, '.t3', 'projects', 'huntdown-vita', 'tools', 'external', 'unity-2018.2.19f1', 'Editor', 'Data'
-        ),
     )
     sdk = os.path.join(ext, 'dotnet10', 'sdk')
     return {
@@ -44,17 +49,8 @@ def tools(external=None, unity=None):
             *[os.path.join(sdk, v, 'Roslyn', 'bincore', 'csc.dll') for v in sorted(os.listdir(sdk), reverse=True)]
         ),
         'cecil': first(
+            os.path.join(home, 'mono.cecil-0.10.0-beta6', 'Mono.Cecil.dll'),
             os.path.join(ext, 'mono.cecil-0.10.0-beta6', 'Mono.Cecil.dll'),
-            os.path.join(
-                home,
-                '.t3',
-                'projects',
-                'butcher-vita',
-                'tools',
-                'external',
-                'mono.cecil-0.10.0-beta6',
-                'Mono.Cecil.dll',
-            ),
         ),
         'csc': os.path.join(os.environ['WINDIR'], 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe'),
         'aot': os.path.join(unity, 'MonoBleedingEdge', 'lib', 'mono', 'unityaot'),
@@ -108,7 +104,7 @@ def main():
             os.path.join(HERE, 'SpriteCheck.cs'),
             os.path.join(SPRITEBATCH, 'rewriter', 'SpriteBatchPatches.cs'),
             os.path.join(ATLAS, 'rewriter', 'AtlasPatches.cs'),
-            os.path.join(DOWNGRADE, 'rewriter', 'Stack.cs'),
+            stack_cs(),
         ]
     )
     r = subprocess.run([exe, a.asm, compat_dll, os.path.join(a.work, 'Assembly-CSharp.spritebatch.dll')], check=False)

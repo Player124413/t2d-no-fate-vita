@@ -10,9 +10,9 @@ No game content is here; `build.py` copies the atlases from `work/assetripper/ex
 
 ```sh
 python -I tools/assess/vita-texture-test/build.py
-python ~/.t3/projects/butcher-vita/tools/downgrade/lock.py run vita-device "t2d: texture test" --wait 1800 -- \
-  bash -c "python -I tools/assess/vita-texture-test/vt.py install && \
-           python -I tools/assess/vita-texture-test/vt.py run s1 'single png,dxt5_4096; fill dxt5_4096'"
+uv run tools/downgrade/lock.py run vita-device "t2d: texture test" --wait 1800 -- \
+  bash -c "uv run tools/assess/vita-texture-test/vt.py install && \
+           uv run tools/assess/vita-texture-test/vt.py run s1 'single png,dxt5_4096; fill dxt5_4096'"
 ```
 
 PS Vita title IDs are four letters and five digits; the editor rejects `T2DT00001`.

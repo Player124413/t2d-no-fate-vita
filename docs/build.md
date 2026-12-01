@@ -10,7 +10,7 @@ Prose here is one sentence per line, so a diff shows only the sentences that cha
 The pipeline runs end to end, and on the console every level loads and plays from its briefing; 3 methods still have Rewind's gaps, on paths the port doesn't take. [Where it stands](#where-it-stands) has the details and [Levels](#levels) the level table.
 
 You need Windows 10 or 11 on x64, Git, and the game from Steam.
-The repository's folder needs a path of at most 72 characters, such as `C:\t2d\t2d-no-fate-vita` (see [When something fails](#when-something-fails)).
+The repository's folder needs a path of at most 121 characters (see [When something fails](#when-something-fails)).
 With [uv](https://docs.astral.sh/uv/) installed, the short version is:
 
 ```powershell
@@ -32,14 +32,13 @@ Setup can run again at any time: it installs what is missing and skips the rest.
 In this order, it:
 
 - Runs `uv sync` for the Python packages.
-- Downloads the Unity 2018.2.19f1 editor's and PS Vita module's installers and extracts what the pipeline and the builder read (CGIncludes, the engine and class libraries, IL2CPP, the built-in resources, the PS Vita player), about 1.1 GB, into `tools/external/unity-2018.2.19f1`, with 7-Zip: an installed one, or 7-Zip's own package from GitHub. Nothing of Unity is installed or run, and no Unity license is needed.
+- Downloads the Unity 2018.2.19f1 editor's and PS Vita module's installers and extracts what the pipeline and the builder read (CGIncludes, the engine and class libraries, IL2CPP, the built-in resources, the PS Vita player), about 1.1 GB, into `%LOCALAPPDATA%\vita-port-kit\unity-2018.2.19f1`, with 7-Zip: an installed one, or 7-Zip's own package from GitHub. Nothing of Unity is installed or run, and no Unity license is needed.
 - Installs the current Visual C++ runtime when Windows has an older one: the builder's texture encoder crashes in the 2015 runtime.
-- Downloads the .NET 10 SDK 10.0.404 into `tools/external/dotnet10`.
-- Clones this project's fork of Rewind ([the fork](https://github.com/xob0t/Rewind-IL2CPP-Decompiler), upstream's `ea8e305` plus one commit per fix) at the commit pinned in `tools/downgrade/common.py` into `tools/external/rewind`, and builds its command line with the .NET 10 SDK. `REWIND_REPOSITORY` clones from another URL or a local clone instead.
-  The fork's 37 change commits (the former patches 0001 to 0033, in order, then the class check's scope, the class check at each use, and two for an allocation read before its constructor call) fix most of the issues in [rewind-issues.md](rewind-issues.md); [tools/rewind/README.md](../tools/rewind/README.md) lists them, as Apache-2.0 asks for modified files, and the fork's FORK.md maps them to the issues. The build restores from nuget.org whatever the machine's NuGet configuration says. A change of the pinned commit builds it again.
-- Downloads AssetRipper 2.0.0 into `tools/external/assetripper-2.0.0`, the .NET 8 SDK 8.0.425 into `tools/external/dotnet` (for the builder's TypeModelGen), and Mono.Cecil 0.10.0-beta6 from NuGet (for the rewriter).
+- Downloads AssetRipper 2.0.0 into `%LOCALAPPDATA%\vita-port-kit\assetripper-2.0.0`, the .NET 8 SDK 8.0.425 into `%LOCALAPPDATA%\vita-port-kit\dotnet-8.0.425` (for the builder's TypeModelGen), and Mono.Cecil 0.10.0-beta6 from NuGet into `%LOCALAPPDATA%\vita-port-kit\mono.cecil-0.10.0-beta6` (for the rewriter). Set `VITA_PORT_KIT_HOME` to move the shared tool folder.
 - Finds [the game](#the-game).
 - Finds or installs [the PS Vita SDK](#the-ps-vita-sdk).
+- Downloads the .NET 10 SDK 10.0.404 into `tools/external/dotnet10`, and clones this project's fork of Rewind ([the fork](https://github.com/xob0t/Rewind-IL2CPP-Decompiler), upstream's `ea8e305` plus one commit per fix) at the commit pinned in `tools/downgrade/common.py` into `tools/external/rewind` and builds its command line with the .NET 10 SDK (`tools/downgrade/setup_steps.py`). `REWIND_REPOSITORY` clones from another URL or a local clone instead.
+  The fork's 37 change commits (the former patches 0001 to 0033, in order, then the class check's scope, the class check at each use, and two for an allocation read before its constructor call) fix most of the issues in [rewind-issues.md](rewind-issues.md); [tools/rewind/README.md](../tools/rewind/README.md) lists them, as Apache-2.0 asks for modified files, and the fork's FORK.md maps them to the issues. The build restores from nuget.org whatever the machine's NuGet configuration says. A change of the pinned commit builds it again.
 - Prints [the doctor's checklist](#checking-the-setup).
 
 Setup checks every download against a pinned hash (SHA-512 for the .NET SDKs, from Microsoft's release metadata; SHA-1 for archive.org's files, the only one it lists; SHA-256 for the rest), and extracts files from a Unity installer only if it carries Unity Technologies' Authenticode signature; the Visual C++ Redistributable must carry Microsoft's.
@@ -49,11 +48,11 @@ Rewind is pinned by its Git commit.
 | --- | --- |
 | `--game <folder>` | Set `T2D_GAME` to this copy of the game. |
 | `--vita-sdk <path>` | Use your own PS Vita SDK, an archive or a folder, instead of the download. |
-| `--vita-sdk-dir <dir>` | Extract the archive or copy the folder here. The default for an archive is `C:\vitasdk`; a folder is used where it is. |
+| `--vita-sdk-dir <dir>` | Extract the archive or copy the folder here. The default for an archive is `%LOCALAPPDATA%\vita-port-kit\psp2-sdk`; a folder is used where it is. |
 | `--vita-host <address>` | Set `T2D_VITA_HOST`, the console's address. |
 | `--yes`, `-y` | Accept every offer (setting a variable for a game or SDK it found). |
 | `--dry-run` | Report what setup would do, and change nothing. |
-| `--keep-downloads` | Keep the installers and archives in `work/installers`. |
+| `--keep-downloads` | Keep the installers and archives in `%LOCALAPPDATA%\vita-port-kit\downloads`. |
 
 To download and check installers without installing them, for another machine say:
 
@@ -72,8 +71,8 @@ Another release is reported as optional: Rewind may well recover it, but nothing
 
 ### The PS Vita SDK
 
-Setup looks for an SDK in `SCE_PSP2_SDK_DIR`, in `C:\vitasdk` and in the SCE folder.
-If it finds none, it downloads `PSVITA.zip` (350 MB) from archive.org's [copy of the SDK 3.570 DevNet release](https://archive.org/details/psvita-sdk-3.570-devnet-full), extracts it to `C:\vitasdk\PSVITA\sdk`, and applies Sony's `psp2cgc` and `libc` patches from the same item, which bring it to 3.570.071.
+Setup looks for an SDK in `SCE_PSP2_SDK_DIR`, in `%LOCALAPPDATA%\vita-port-kit\psp2-sdk`, in `C:\vitasdk` (read-only legacy fallback) and in the SCE folder.
+If it finds none, it downloads `PSVITA.zip` (350 MB) from archive.org's [copy of the SDK 3.570 DevNet release](https://archive.org/details/psvita-sdk-3.570-devnet-full), extracts it to `%LOCALAPPDATA%\vita-port-kit\psp2-sdk\sdk`, and applies Sony's `psp2cgc` and `libc` patches from the same item, which bring it to 3.570.071.
 The builder uses the SDK alone; Target Manager Server and Publishing Tools aren't needed.
 Setup sets `SCE_PSP2_SDK_DIR` for your user.
 
@@ -101,7 +100,7 @@ uv run build.py --dry-run             # list setup and the stages with their ste
    Checked against the test builds' PDB symbols it makes no wrong identification, on each build and on each build left out of the library. `build.py` skips the stage while the output comes from the same game files, Rewind build, library and `REWIND_*` variables (all but `REWIND_REPOSITORY`, `REWIND_THREADS` and `REWIND_UTF8_OUTPUT`, which change nothing it writes).
 2. `rip`: AssetRipper exports the game as a 2018.2 project into `work/rip-2018.2.19f1`. AssetRipper has no way to take recovered assemblies for an IL2CPP game, so it reads a Mono-layout copy of the game in `work/rip-input`: the game's data files, Rewind's assemblies in `Managed/` and an empty executable. The export then keeps the method bodies. That folder's path stays the same from run to run, since the export's `.meta` GUIDs depend on what AssetRipper loads. `build.py` skips the stage while the export comes from the same game files, recovered assemblies, AssetRipper and settings.
 3. `project`: assembles the Unity project in `work/t2d-2018.2.19f1-vita`. It runs the code stage (below), puts the rewritten assemblies and T2DCompat into `Assets/Plugins` with the exported assemblies' `.meta` files, and applies the asset rules (`asset_rules.py`).
-4. `build`: the editor-free builder (`tools/builder`, from Butcher's port) writes the PS Vita player into `builds/t2d-2018.2.19f1-vita`: the player's data, the code module from UnityLinker and IL2CPP, and the files Unity's build copies. It writes `builds/t2d-2018.2.19f1-vita.incomplete` before its first write and removes it when the player is whole; while it is there, `package` and `vita.py`'s `install`, `sync` and `seed` refuse the folder, since a build that stopped at IL2CPP leaves the new data beside the last code module.
+4. `build`: the editor-free builder (`vitakit.builder`, shimmed at `tools/builder/make.py` with hooks in `tools/builder/port_hooks.py`) writes the PS Vita player into `builds/t2d-2018.2.19f1-vita`: the player's data, the code module from UnityLinker and IL2CPP, and the files Unity's build copies. It writes `builds/t2d-2018.2.19f1-vita.incomplete` before its first write and removes it when the player is whole; while it is there, `package` and `vita.py`'s `install`, `sync` and `seed` refuse the folder, since a build that stopped at IL2CPP leaves the new data beside the last code module.
 5. `package`: makes `builds/t2d-2018.2.19f1-vita.vpk` with the title ID `TNOF00001`, with LiveArea art from the game's Steam store images (`livearea.py`).
 
 `build.py` holds the `vita-build` lock from `tools/downgrade/lock.py` for the whole run, setup included; `tools/setup.py` run alone takes it too while it changes `tools/external` (not with `--dry-run`), so two setups never update Rewind's checkout at once, nor one under a running pipeline.
@@ -132,7 +131,7 @@ uv run tools/downgrade/pipeline.py code       # rewrite the assemblies, report w
 uv run tools/downgrade/pipeline.py project
 uv run tools/downgrade/pipeline.py build      # refuses while code left unresolved references; --anyway builds the data
 uv run tools/downgrade/pipeline.py package
-uv run tools/builder/il2cpp.py                # the builder's code step alone (UnityLinker, IL2CPP)
+uv run -m vitakit.builder.il2cpp              # the builder's code step alone (UnityLinker, IL2CPP)
 ```
 
 Other jobs on the machine share `work/`, `builds/` and `artifacts/`, so run each stage under the build lock:
@@ -141,7 +140,7 @@ Other jobs on the machine share `work/`, `builds/` and `artifacts/`, so run each
 uv run tools/downgrade/lock.py run vita-build "me: what for" --wait 1800 -- uv run tools/downgrade/pipeline.py project
 ```
 
-The `vita-device` lock is the console's, and it is one file for every port on the machine (`~/.t3/vita-device.lock`), so a job of another port's and one of this port's never use the console at once.
+The `vita-device` lock is the console's, and it is one file for every port on the machine (`%LOCALAPPDATA%\vita-port-kit\vita-device.lock`, overridden by `VITA_DEVICE_LOCK`), so a job of another port's and one of this port's never use the console at once.
 The build locks are this project's own, in `work/`.
 
 ### The code stage
@@ -209,7 +208,7 @@ The 3 gap methods left still throw when they reach a marker, all on paths the po
 
 | Stage | Time | Result |
 | --- | --- | --- |
-| Setup, from nothing | 12 min | Every doctor check passes. 2.8 GB in `tools/external`. A rerun with everything in place takes seconds. |
+| Setup, from nothing | 12 min | Every doctor check passes. About 0.8 GB of T2D-specific tools in `tools/external`, plus the shared tools in `%LOCALAPPDATA%\vita-port-kit` ([Time and disk space](#time-and-disk-space)). A rerun with everything in place takes seconds. |
 | `recover` | 33 s | 44 assemblies, 16 MB. Rewind, the fork at `39afe89`, identifies 59 kinds of runtime function with the 6000.0.60f1 library and recovers 15,734 of 18,368 native bodies completely (by its own count). |
 | `rip` | 9 to 29 s | 1,005 assets; the Mono-layout copy is 0.6 GB, the export 0.6 GB. |
 | `code` | 4 s | Runs through: 0 problems from the rewriter, no repair errors or warnings, 3 gap methods with 135 marker sites in `Recovered.T2D` (below). |
@@ -226,7 +225,7 @@ Complete method bodies by RewindStats' count, upstream Rewind against the patche
 | InControl, 1,874 | 1,637 (1,270) | 1,664 | 1,685 |
 
 The code stage resolves every reference since the fold-back passes ([tools/downgrade/foldback/README.md](../tools/downgrade/foldback/README.md)).
-`uv run tools/builder/il2cpp.py` runs the builder's code step alone, without the data step; it needs the project, so run `pipeline.py project` first.
+`uv run -m vitakit.builder.il2cpp` runs the builder's code step alone, without the data step; it needs the project, so run `pipeline.py project` first.
 
 How the C++ compile was cleared, compiling each of the 20 `Bulk_Recovered.T2D_*.cpp` files with IL2CPP's own psp2snc arguments:
 
@@ -344,15 +343,14 @@ None of the levels threw an exception in its minute; the runs before `b3s0` are 
 `build.py` stops at the first failure and says what failed.
 Fix it and run `build.py` again: it picks up where it stopped.
 
-- "This folder's path is ... characters long": `build.py` stops before setup when the repository's folder is deeper than 72 characters, and the doctor lists it as `Folder path`.
-  Unity 2018.2's `il2cpp.exe` is a .NET Framework program held to Windows' 260-character path limit, whatever Windows' long-path setting, and the longest header it reads is 186 characters below the folder.
-  From a deeper folder it died 20 minutes into a build with `PathTooLongException` ("The specified output path is too long to write generated files" in `work/builder/il2cpp/il2cpp.log`) behind a "has stopped working" dialog.
-  Move the whole folder to a short path such as `C:\t2d` and run `build.py` again there.
+- "This folder's path is ... characters long": `build.py` stops before setup when the repository's folder is deeper than 121 characters, and the doctor lists it as `Folder path` (the shared Unity files' IL2CPP paths under `%LOCALAPPDATA%\vita-port-kit` are checked separately as `IL2CPP file paths`; set `VITA_PORT_KIT_HOME` to a shorter folder if your Windows username makes them too long).
+  Unity 2018.2's `il2cpp.exe` is a .NET Framework program held to Windows' 260-character path limit, whatever Windows' long-path setting.
+  Move the folder to a shorter path and run `build.py` again there.
 - The pipeline turns Windows' crash dialogs off for the tools it starts (`SetErrorMode`, which they inherit; `common.no_crash_dialogs`), so a tool that crashes exits rather than waiting behind "has stopped working", and its error is in its log and at the end of the output.
 - Setup: a download whose hash doesn't match is deleted, and setup stops; run it again. "To do" lines at the end are steps setup couldn't take, such as an offer you declined.
 - The game: "another release than the rules were written for" means your `GameAssembly.dll` or `global-metadata.dat` differs from Steam build 24040403's; have Steam verify the game's files.
 - `recover`: Rewind's log is `artifacts/downgrade/rewind.log`.
-- `rip`: "AssetRipper did not start" or "AssetRipper export produced no project": check `tools/external/assetripper-2.0.0` and `artifacts/downgrade/assetripper.log`.
+- `rip`: "AssetRipper did not start" or "AssetRipper export produced no project": check `%LOCALAPPDATA%\vita-port-kit\assetripper-2.0.0` and `artifacts/downgrade/assetripper.log`.
 - `code` and `project`: the rewriter's log is `artifacts/downgrade/rewrite-2018.2.19f1-vita.log`, its summary `artifacts/downgrade/code-report.txt`. "expected at least ... The export changed or the rule no longer matches it" means a rule matched less than on the export it was written for, usually another release of the game.
 - `build`: "The code stage left references that don't resolve" means a rewriter rule no longer covers what Rewind wrote (`artifacts/downgrade/code-report.txt` lists them). Otherwise each step names what it is on, and a failure prints the step and the file; UnityLinker's log is `work/builder/il2cpp/unitylinker.log`, IL2CPP's `work/builder/il2cpp/il2cpp.log`.
 - Locks: "Held by another run" means another pipeline holds a build lock; `uv run tools/downgrade/lock.py status` shows who.
@@ -368,5 +366,5 @@ Fix it and run `build.py` again: it picks up where it stopped.
 | The builder's data and code steps | 4.6 minutes with psp2snc's object cache in place (the first compile of the C++ takes longer) |
 | A rerun of `build.py` with recover and rip current | seconds, up to where it stops |
 
-After a first run the repository holds 2.8 GB of tools in `tools/external` (Unity's files 1.1 GB, the two .NET SDKs 1.5 GB), 1.8 GB in `work/` (the Mono-layout copy of the game, the export and the project, 0.6 GB each) and 0.6 GB in `builds/`.
+After a first run, `%LOCALAPPDATA%\vita-port-kit` holds the shared tools (Unity's files 1.1 GB, .NET 8 SDK 0.8 GB, AssetRipper, Mono.Cecil, and the SDK if downloaded), while the repository holds about 0.8 GB of T2D-specific tools in `tools/external` (.NET 10 SDK and Rewind), 1.8 GB in `work/` (the Mono-layout copy of the game, the export and the project, 0.6 GB each) and 0.6 GB in `builds/`.
 The doctor asks for 6 GB free for a first build.

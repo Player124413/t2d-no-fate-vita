@@ -4,8 +4,8 @@ Unity 2018.2's engine and unityaot class libraries with Roslyn (-nostdlib, C# 5,
 RuleCheck.cs with atlas/rewriter/AtlasPatches.cs and the rewriter's Stack.cs with the .NET Framework's csc and
 Mono.Cecil 0.10 (as the pipeline compiles the rewriter), and runs it (see RuleCheck.cs).
 
-Usage: python -I check_rules.py --asm <Rewind out>/assemblies/Assembly-CSharp.dll --work <scratch dir>
-                                [--external <tools/external>] [--unity <Unity 2018.2.19f1 Editor/Data>]
+Usage: uv run tools/downgrade/atlas/check/check_rules.py --asm <Rewind out>/assemblies/Assembly-CSharp.dll \
+           --work <scratch dir> [--external <tools/external>] [--unity <Unity 2018.2.19f1 Editor/Data>]
 """
 
 import argparse
@@ -51,6 +51,30 @@ def run(cmd):
         raise SystemExit('exit %d' % r.returncode)
 
 
+def kit_home():
+    return os.environ.get('VITA_PORT_KIT_HOME') or os.path.join(os.environ.get('LOCALAPPDATA', ''), 'vita-port-kit')
+
+
+def stack_cs():
+    """rewriter/Stack.cs: from vitakit (rendered into work/kit-assets), or an already-staged copy under python -I."""
+    try:
+        from vitakit.downgrade.pipeline import source
+
+        return str(source('kit:rewriter/Stack.cs'))
+    except ImportError:
+        for p in (
+            os.path.join(ROOT, 'work', 'kit-assets', 'rewriter', 'Stack.cs'),
+            os.path.join(main_checkout(), 'work', 'kit-assets', 'rewriter', 'Stack.cs'),
+            os.path.join(DOWNGRADE, 'rewriter', 'Stack.cs'),
+        ):
+            if os.path.exists(p):
+                return p
+        raise SystemExit(
+            'rewriter/Stack.cs is in vitakit and not staged in work/kit-assets yet; '
+            'run this script with `uv run` (or run `uv run tools/downgrade/pipeline.py code` first)'
+        ) from None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--asm', required=True)
@@ -61,19 +85,10 @@ def main():
     ext = a.external or first(
         os.path.join(ROOT, 'tools', 'external'), os.path.join(main_checkout(), 'tools', 'external')
     )
+    home = kit_home()
     unity = a.unity or first(
+        os.path.join(home, 'unity-2018.2.19f1', 'Editor', 'Data'),
         os.path.join(ext, 'unity-2018.2.19f1', 'Editor', 'Data'),
-        os.path.join(
-            os.environ.get('USERPROFILE', ''),
-            '.t3',
-            'projects',
-            'huntdown-vita',
-            'tools',
-            'external',
-            'unity-2018.2.19f1',
-            'Editor',
-            'Data',
-        ),
     )
     dotnet = os.path.join(ext, 'dotnet10', 'dotnet.exe')
     roslyn = first(
@@ -83,17 +98,8 @@ def main():
         ]
     )
     cecil = first(
+        os.path.join(home, 'mono.cecil-0.10.0-beta6', 'Mono.Cecil.dll'),
         os.path.join(ext, 'mono.cecil-0.10.0-beta6', 'Mono.Cecil.dll'),
-        os.path.join(
-            os.environ.get('USERPROFILE', ''),
-            '.t3',
-            'projects',
-            'butcher-vita',
-            'tools',
-            'external',
-            'mono.cecil-0.10.0-beta6',
-            'Mono.Cecil.dll',
-        ),
     )
     csc = os.path.join(os.environ['WINDIR'], 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe')
     aot = os.path.join(unity, 'MonoBleedingEdge', 'lib', 'mono', 'unityaot')
@@ -130,7 +136,7 @@ def main():
             '-out:' + exe,
             os.path.join(HERE, 'RuleCheck.cs'),
             os.path.join(ATLAS, 'rewriter', 'AtlasPatches.cs'),
-            os.path.join(DOWNGRADE, 'rewriter', 'Stack.cs'),
+            stack_cs(),
         ]
     )
     r = subprocess.run([exe, a.asm, atlas_dll, os.path.join(a.work, 'Assembly-CSharp.atlas.dll')], check=False)

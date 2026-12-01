@@ -107,8 +107,8 @@ It differs in these ways:
 
 ```sh
 python -I tools/downgrade/shaders/test/run.py all   # project, render (Direct3D 11), reference, compare, sheet, PS Vita build
-python ~/.t3/projects/butcher-vita/tools/downgrade/lock.py run vita-device "t2d: shaders" --wait 3600 -- \
-  bash -c "python -I tools/downgrade/shaders/test/device.py install && python -I tools/downgrade/shaders/test/device.py run"
+uv run tools/downgrade/lock.py run vita-device "t2d: shaders" --wait 3600 -- \
+  bash -c "uv run tools/downgrade/shaders/test/device.py install && uv run tools/downgrade/shaders/test/device.py run"
 python -I tools/downgrade/shaders/test/run.py compare vita
 python -I tools/downgrade/shaders/test/run.py sheet vita
 ```

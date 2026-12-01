@@ -14,7 +14,7 @@ import struct
 import sys
 from pathlib import Path
 
-import progress  # tools/downgrade's: the pipeline imports this module
+from vitakit.downgrade import progress
 
 HERE = Path(__file__).resolve().parent
 RESOURCES = Path('Assets') / 'Resources'

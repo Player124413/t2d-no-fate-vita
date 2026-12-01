@@ -1,18 +1,25 @@
 """Drive the PS Vita mesh test app (title TDMS00001) on the shared console.
 
-    python -I tools/assess/vita-mesh-test/vt.py <command> ...
+    uv run tools/assess/vita-mesh-test/vt.py <command> ...
 
 The texture test's vt.py (tools/assess/vita-texture-test) with this app's title, folder (ux0:data/t2dmesh), VPK and
 runs folder (work/vita-mesh-test/runs). Same commands: state, install [vpk], run <tag> "<steps>", fetch <tag>, clean,
-crashes. Run every command that touches the console inside butcher-vita's lock:
+crashes. Run every command that touches the console inside the shared vita-device lock:
 
-    python <butcher-vita>/tools/downgrade/lock.py run vita-device "t2d: mesh test" --wait 1800 -- \\
-        python -I tools/assess/vita-mesh-test/vt.py run c1 "create game 10000,50000,100000,150000 touch"
+    uv run tools/downgrade/lock.py run vita-device "t2d: mesh test" --wait 1800 -- \\
+        uv run tools/assess/vita-mesh-test/vt.py run c1 "create game 10000,50000,100000,150000 touch"
 """
 
 import importlib.util
 import sys
 from pathlib import Path
+
+try:
+    import vitakit.downgrade.lock  # noqa: F401
+except ModuleNotFoundError:
+    sys.exit(
+        'vt.py requires the project venv (vitakit); run it with: uv run tools/assess/vita-mesh-test/vt.py <command> ...'
+    )
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
