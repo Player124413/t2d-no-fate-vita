@@ -36,6 +36,13 @@ TIMED_OUT = 124
 INVALID_HANDLE = ctypes.c_void_p(-1).value
 
 
+def powershell_env():
+    """This environment without PSModulePath, for Windows PowerShell. Started from PowerShell 7 (pwsh), it inherits
+    pwsh's module path, which lists PowerShell 7's modules first, and fails to load its own (huntdown-vita issue 14):
+    mute_players.ps1's Add-Type and Get-Process come from them."""
+    return {key: value for key, value in os.environ.items() if key.upper() != 'PSMODULEPATH'}
+
+
 class StartupInfo(ctypes.Structure):
     _fields_ = [
         ('cb', wt.DWORD), ('lpReserved', wt.LPWSTR), ('lpDesktop', wt.LPWSTR), ('lpTitle', wt.LPWSTR),
@@ -120,7 +127,7 @@ def run(exe: Path, log: Path, arguments, timeout: float, width: int, height: int
     muter = subprocess.Popen(
         ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
          str(Path(__file__).with_name('mute_players.ps1')), '-Watch', '-Name', exe.stem, '-Until', str(os.getpid())],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=CREATE_NO_WINDOW)
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=powershell_env(), creationflags=CREATE_NO_WINDOW)
     try:
         waited = kernel32.WaitForSingleObject(info.hProcess, int(timeout * 1000))
         if waited == WAIT_TIMEOUT:
