@@ -97,7 +97,7 @@ Counts: 5 deleted (a), 1 deleted with a define or opt-in (b), 84 kept (c), 1 spl
 
 - Deletes all of `tools/builder` (60 files).
 - Hooks: `finish` and `package` (the file above); the lock is `vitakit.downgrade.lock` (its own lock.py, in the kit).
-- `tools/downgrade/audio/importer-reference/fit_resampler.py` writes `tools/builder/audio_kernel.py`; the kernel is now `vitakit/builder/audio_kernel.py`, so a new fit is a change to the kit.
+- `tools/downgrade/audio/importer-reference/fit_resampler.py` writes to `--out` (defaulting to `work/audio-importer-reference/audio_kernel.py`); `vita-port-kit` owns `src/vitakit/builder/audio_kernel.py`, so a new fit is copied into the kit.
 - `check_textures --pages` and the reference's atlas cases still read `tools/downgrade/atlas/repack.py` from the port.
 
 ### Pipeline subclass
@@ -171,7 +171,6 @@ class T2D(Pipeline):
         'foldback/Bindings.cs',
         'foldback/ClassLibrary.cs',
         'foldback/Foldback.cs',
-        'kit:rewriter/Patches.cs',
     ]
     rewriter_defines = ('VITAKIT_OBSOLETE_AS_MISSING',)
     kit_editor_scripts = []  # no editor scripts in its project, as today

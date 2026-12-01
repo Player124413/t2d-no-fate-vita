@@ -208,7 +208,7 @@ The 3 gap methods left still throw when they reach a marker, all on paths the po
 
 | Stage | Time | Result |
 | --- | --- | --- |
-| Setup, from nothing | 12 min | Every doctor check passes. 2.8 GB in `tools/external`. A rerun with everything in place takes seconds. |
+| Setup, from nothing | 12 min | Every doctor check passes. About 0.8 GB of T2D-specific tools in `tools/external`, plus the shared tools in `%LOCALAPPDATA%\vita-port-kit` ([Time and disk space](#time-and-disk-space)). A rerun with everything in place takes seconds. |
 | `recover` | 33 s | 44 assemblies, 16 MB. Rewind, the fork at `39afe89`, identifies 59 kinds of runtime function with the 6000.0.60f1 library and recovers 15,734 of 18,368 native bodies completely (by its own count). |
 | `rip` | 9 to 29 s | 1,005 assets; the Mono-layout copy is 0.6 GB, the export 0.6 GB. |
 | `code` | 4 s | Runs through: 0 problems from the rewriter, no repair errors or warnings, 3 gap methods with 135 marker sites in `Recovered.T2D` (below). |

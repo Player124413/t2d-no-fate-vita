@@ -319,9 +319,9 @@ The game's own start on the console, with `-t2d-heartbeat 5`, Start pressed once
 ```sh
 # The inventory, the settings and the report (work/audio/clips.tsv, report.json)
 python -I tools/downgrade/audio/audio_rules.py
-# The importer reference (the installed editor, batch mode), the kernel table, and the builder's compare
+# The importer reference (the installed editor, batch mode), the kernel table (writes work/audio-importer-reference/audio_kernel.py; vita-port-kit owns src/vitakit/builder/audio_kernel.py), and the builder's compare
 uv run tools/downgrade/audio/importer-reference/make.py
-uv run --with scipy tools/downgrade/audio/importer-reference/fit_resampler.py
+uv run --with scipy tools/downgrade/audio/importer-reference/fit_resampler.py [--out PATH]
 uv run -m vitakit.builder.check_audio --compare
 # The rules A1 to A3, after the code stage
 uv run tools/downgrade/pipeline.py code
