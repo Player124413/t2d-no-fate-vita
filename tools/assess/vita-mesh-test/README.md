@@ -15,9 +15,9 @@ No game content is here: frames, sprites and the four 1024² atlases are synthet
 
 ```sh
 python -I tools/assess/vita-mesh-test/build.py
-python ~/.t3/projects/butcher-vita/tools/downgrade/lock.py run vita-device "t2d: mesh test" --wait 3600 -- \
-  bash -c "python -I tools/assess/vita-mesh-test/vt.py install && \
-           python -I tools/assess/vita-mesh-test/vt.py run c1 'create game 10000,50000,100000,150000 touch'"
+uv run tools/downgrade/lock.py run vita-device "t2d: mesh test" --wait 3600 -- \
+  bash -c "uv run tools/assess/vita-mesh-test/vt.py install && \
+           uv run tools/assess/vita-mesh-test/vt.py run c1 'create game 10000,50000,100000,150000 touch'"
 ```
 
 Results of the 2026-11-19 runs: `work/vita-mesh-test/REPORT.md`. In short, each game mesh costs about 1.4 KB of main memory (1.8 KB once drawn) and 0.4–1 ms to create, and the game's `DrawMesh` path costs 14–41 µs per sprite. `UploadMeshData(true)`, dropping normals, `MarkDynamic` and dynamic batching barely change either. Instancing isn't supported.

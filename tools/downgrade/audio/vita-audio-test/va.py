@@ -1,11 +1,11 @@
 """Drive the PS Vita audio test app (title TDAU00001) on the shared console.
 
-    python -I tools/downgrade/audio/vita-audio-test/va.py <command> ...
+    uv run tools/downgrade/audio/vita-audio-test/va.py <command> ...
 
-Run every command that touches the console inside butcher-vita's lock, which all ports share:
+Run every command that touches the console inside the shared vita-device lock:
 
-    python <butcher-vita>/tools/downgrade/lock.py run vita-device "t2d: audio" --wait 1800 -- \
-        python -I tools/downgrade/audio/vita-audio-test/va.py run <tag> "load; play 2 8 6"
+    uv run tools/downgrade/lock.py run vita-device "t2d: audio" --wait 1800 -- \
+        uv run tools/downgrade/audio/vita-audio-test/va.py run <tag> "load; play 2 8 6"
 
 Commands:
   state                       perf's answer: the running app, clocks, fps
@@ -32,6 +32,14 @@ import sys
 import time
 import winreg
 from pathlib import Path
+
+try:
+    from vitakit.downgrade import lock
+except ModuleNotFoundError:
+    sys.exit(
+        'va.py requires the project venv (vitakit); run it with: '
+        'uv run tools/downgrade/audio/vita-audio-test/va.py <command> ...'
+    )
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import audio_rules
@@ -69,9 +77,6 @@ def check_lock():
     """Stops unless this session holds the shared vita-device lock: a lock.py run (any port's) this process runs
     under, or T2D_HOLDER naming the holder (lock.ours checks who, not what the holder's text says). Before (Nov 2026)
     any lock whose text held "t2d:" passed, another job's included."""
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-    import lock
-
     lock.require_ours('vita-device', 'va.py')
 
 

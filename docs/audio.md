@@ -329,11 +329,11 @@ python -I tools/downgrade/audio/check/check_rules.py
 # The console test: build, check what the importer made, run inside the shared lock
 python -I tools/downgrade/audio/vita-audio-test/build.py
 uv run --with unitypy==1.25.3 --with numpy python -I tools/downgrade/audio/vita-audio-test/check_build.py
-python ~/.t3/projects/butcher-vita/tools/downgrade/lock.py run vita-device "t2d: audio" --wait 1800 -- \
-  bash -c "python -I tools/downgrade/audio/vita-audio-test/va.py install && \
-           python -I tools/downgrade/audio/vita-audio-test/va.py run a1 'load; play 0 0 6; play 0 24 6; play 2 24 6; play 4 24 6; play 6 25 6; play 8 0 4' && \
-           python -I tools/downgrade/audio/vita-audio-test/va.py run a2 'loadasync 16' && \
-           python -I tools/downgrade/audio/vita-audio-test/va.py run r1 'vol 0.2; rule 4 20'"
+uv run tools/downgrade/lock.py run vita-device "t2d: audio" --wait 1800 -- \
+  bash -c "uv run tools/downgrade/audio/vita-audio-test/va.py install && \
+           uv run tools/downgrade/audio/vita-audio-test/va.py run a1 'load; play 0 0 6; play 0 24 6; play 2 24 6; play 4 24 6; play 6 25 6; play 8 0 4' && \
+           uv run tools/downgrade/audio/vita-audio-test/va.py run a2 'loadasync 16' && \
+           uv run tools/downgrade/audio/vita-audio-test/va.py run r1 'vol 0.2; rule 4 20'"
 ```
 
 The check of the folders against the code's audio types read `Assets.audiotype` (an `InitializeArray` blob) from Rewind's `Assembly-CSharp.dll` with dnfile, and `Assets.soundfilename` from Rewind's `Assets.cs`; neither is committed.

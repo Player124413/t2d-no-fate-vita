@@ -15,9 +15,9 @@ No game content is here; `build.py` copies the clips from the export into the pr
 ```sh
 python -I tools/downgrade/audio/vita-audio-test/build.py
 uv run --with unitypy==1.25.3 --with numpy python -I tools/downgrade/audio/vita-audio-test/check_build.py
-python ~/.t3/projects/butcher-vita/tools/downgrade/lock.py run vita-device "t2d: audio" --wait 1800 -- \
-  bash -c "python -I tools/downgrade/audio/vita-audio-test/va.py install && \
-           python -I tools/downgrade/audio/vita-audio-test/va.py run a1 'probe; load; play 0 0 6; play 2 24 8'"
+uv run tools/downgrade/lock.py run vita-device "t2d: audio" --wait 1800 -- \
+  bash -c "uv run tools/downgrade/audio/vita-audio-test/va.py install && \
+           uv run tools/downgrade/audio/vita-audio-test/va.py run a1 'probe; load; play 0 0 6; play 2 24 8'"
 ```
 
 The sound plays at a fifth of full volume (`vol` changes it); keep runs short on a shared console.

@@ -1,15 +1,16 @@
 """Drive the PS Vita texture test app (title TDTX00001) on the shared console.
 
-    python -I tools/assess/vita-texture-test/vt.py <command> ...
+    uv run tools/assess/vita-texture-test/vt.py <command> ...
 
-Run every command that touches the console inside butcher-vita's lock, which all ports share:
+Run every command that touches the console inside the shared vita-device lock:
 
-    python <butcher-vita>/tools/downgrade/lock.py run vita-device "t2d: texture test" --wait 1800 -- \\
-        python -I tools/assess/vita-texture-test/vt.py run <tag> "single png,dxt5_4096"
+    uv run tools/downgrade/lock.py run vita-device "t2d: texture test" --wait 1800 -- \\
+        uv run tools/assess/vita-texture-test/vt.py run <tag> "single png,dxt5_4096"
 
 Commands:
   state                       perf's answer: the running app, clocks, fps
-  install [vpk]               stream the VPK to vitacompanion's installer (default work/vita-texture-test/t2d-texture-test.vpk)
+  install [vpk]               stream the VPK to vitacompanion's installer
+                              (default work/vita-texture-test/t2d-texture-test.vpk)
   run <tag> "<steps>"         write args.txt, launch, wait for the log's DONE (or the app to stop), fetch log and
                               screenshots into work/vita-texture-test/runs/<tag>
   fetch <tag>                 fetch the log and screenshots only
@@ -33,6 +34,14 @@ import time
 import winreg
 from pathlib import Path
 
+try:
+    from vitakit.downgrade import lock
+except ModuleNotFoundError:
+    sys.exit(
+        'vt.py requires the project venv (vitakit); run it with: '
+        'uv run tools/assess/vita-texture-test/vt.py <command> ...'
+    )
+
 ROOT = Path(__file__).resolve().parents[3]
 RUNS = ROOT / 'work' / 'vita-texture-test' / 'runs'
 DEFAULT_VPK = ROOT / 'work' / 'vita-texture-test' / 't2d-texture-test.vpk'
@@ -44,14 +53,18 @@ KEEP_AWAKE = 'nosleep on; screen on'
 def setting(name):
     if os.environ.get(name):
         return os.environ[name]
-    for key, path in ((winreg.HKEY_CURRENT_USER, 'Environment'),
-                      (winreg.HKEY_LOCAL_MACHINE, r'SYSTEM\CurrentControlSet\Control\Session Manager\Environment')):
+    for key, path in (
+        (winreg.HKEY_CURRENT_USER, 'Environment'),
+        (winreg.HKEY_LOCAL_MACHINE, r'SYSTEM\CurrentControlSet\Control\Session Manager\Environment'),
+    ):
         with contextlib.suppress(OSError), winreg.OpenKey(key, path) as handle:
             return winreg.QueryValueEx(handle, name)[0]
     return ''
 
 
-HOST = next((v for v in map(setting, ('BUTCHER_VITA_HOST', 'HUNT_VITA_HOST', 'CROW_VITA_HOST', 'DRIFTER_VITA_HOST')) if v), '')
+HOST = next(
+    (v for v in map(setting, ('BUTCHER_VITA_HOST', 'HUNT_VITA_HOST', 'CROW_VITA_HOST', 'DRIFTER_VITA_HOST')) if v), ''
+)
 
 
 def log(message):
@@ -62,9 +75,6 @@ def check_lock():
     """Stops unless this session holds the shared vita-device lock: a lock.py run (any port's) this process runs
     under, or T2D_HOLDER naming the holder (lock.ours checks who, not what the holder's text says). Before (Nov 2026)
     any lock whose text held "t2d:" passed, another job's included."""
-    sys.path.insert(0, str(ROOT / 'tools' / 'downgrade'))
-    import lock
-
     lock.require_ours('vita-device', 'vt.py')
 
 
@@ -215,7 +225,7 @@ def install(vpk: Path):
     size = vpk.stat().st_size
     names = {line.split()[0] for line in command('help', timeout=4).splitlines() if line.strip()}
     if 'install' not in names:
-        sys.exit("vitacompanion on the console has no install command")
+        sys.exit('vitacompanion on the console has no install command')
     app = running_app()
     if app not in (None, 'none') and TITLE not in app:
         sys.exit(f'another app runs on the console ({app}); not installing over it')
