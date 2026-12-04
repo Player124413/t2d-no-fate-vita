@@ -39,7 +39,7 @@ A first build takes about 20 minutes and leaves about 4.5 GB in the folder plus 
 - `--game <folder>` reads the game from that folder, if it isn't in Steam's default folder.
 - `--vita-sdk <archive or folder>` uses your own copy of the SDK.
 
-[docs/build.md](docs/build.md) covers the setup, the pipeline's stages and the options.
+[docs/build.md](docs/build.md) covers the setup, the pipeline's stages and the options. To run the recovery in GitHub Actions from a game ZIP link, see [docs/github-workflow.md](docs/github-workflow.md); the workflow needs a private repository because its output contains the game's assets.
 
 ## License
 

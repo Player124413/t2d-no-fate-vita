@@ -1,0 +1,79 @@
+name: Restore project from game ZIP
+
+on:
+  workflow_dispatch:
+    inputs:
+      game_zip_url:
+        description: Direct HTTPS download URL for your own Terminator 2D NO FATE Windows ZIP
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  restore:
+    # The exported project and VPK contain game assets. Never publish them as artifacts from a public repo.
+    if: github.event.repository.private == true
+    runs-on: windows-2022
+    timeout-minutes: 360
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Install locked Python dependencies
+        run: uv sync --locked
+
+      - name: Download and validate game ZIP
+        id: game
+        env:
+          GAME_ZIP_URL: ${{ inputs.game_zip_url }}
+        shell: pwsh
+        run: |
+          uv run --locked --no-sync python tools/ci/prepare_game_archive.py `
+            --url $env:GAME_ZIP_URL `
+            --destination "$env:RUNNER_TEMP\t2d-game" `
+            --github-output $env:GITHUB_OUTPUT
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Set up the port toolchain
+        env:
+          GAME_ROOT: ${{ steps.game.outputs.game_root }}
+        run: uv run tools/setup.py --yes --game "$env:GAME_ROOT"
+
+      - name: Recover assemblies, restore project and build VPK
+        env:
+          GAME_ROOT: ${{ steps.game.outputs.game_root }}
+        run: uv run build.py --skip-setup --game "$env:GAME_ROOT"
+
+      - name: Upload restored Unity project and Vita package
+        uses: actions/upload-artifact@v4
+        with:
+          name: t2d-no-fate-vita-restored
+          path: |
+            work/t2d-2018.2.19f1-vita/
+            builds/t2d-2018.2.19f1-vita.vpk
+            artifacts/
+          if-no-files-found: error
+          retention-days: 3
+
+  public-repository-safety:
+    if: github.event.repository.private != true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Explain private repository requirement
+        run: |
+          echo 'This workflow handles proprietary game files and outputs a project/VPK containing game assets.'
+          echo 'Artifacts from a public repository can be visible to everyone. Run it from a private repository or private fork.'
+          exit 1
